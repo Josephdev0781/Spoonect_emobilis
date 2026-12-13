@@ -1,5 +1,10 @@
 
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import (
+    authenticate, get_user_model, login, logout,
+    update_session_auth_hash,
+)
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db.models import Q, Count
 from django.db.models.functions import TruncMonth
 from django.http import JsonResponse
@@ -570,6 +575,90 @@ class AdminUserDetailView(APIView):
         return Response({
             'detail': f'Account {username} deleted successfully.'
         })
+
+
+
+
+# Change the authenticated user's password
+@method_decorator(csrf_protect, name="dispatch")
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        current_password = request.data.get('current_password', '')
+        new_password = request.data.get('new_password', '')
+        confirm_password = request.data.get('confirm_password', '')
+
+        if not current_password or not new_password or not confirm_password:
+            return Response(
+                {'detail': 'All password fields are required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user = request.user
+
+        if not user.check_password(current_password):
+            return Response(
+                {'detail': 'Your current password is incorrect.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if new_password != confirm_password:
+            return Response(
+                {'detail': 'The new passwords do not match.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if current_password == new_password:
+            return Response(
+                {'detail': 'Your new password must be different from the current password.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            validate_password(new_password, user=user)
+        except ValidationError as error:
+            return Response(
+                {'detail': list(error.messages)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+
+        # Keep the current session authenticated after changing the password.
+        update_session_auth_hash(request, user)
+
+        return Response({'detail': 'Your password has been changed successfully.'})
+
+
+# Permanently delete the authenticated user's account
+@method_decorator(csrf_protect, name="dispatch")
+class DeleteAccountView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        password = request.data.get('password', '')
+
+        if not password:
+            return Response(
+                {'detail': 'Your password is required to delete your account.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user = request.user
+
+        if not user.check_password(password):
+            return Response(
+                {'detail': 'The password you entered is incorrect.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Sign out before deleting the account and its related records.
+        logout(request)
+        user.delete()
+
+        return Response({'detail': 'Your SPOONECT account has been permanently deleted.'})
 
 
 # Logout

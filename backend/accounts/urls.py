@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from .views import (
@@ -9,6 +8,8 @@ from .views import (
     csrf_token_view,
     PublicDeveloperProfileView,
     DeveloperProfileView,
+    ChangePasswordView,
+    DeleteAccountView,
     AdminDashboardView,
     AdminUserListView,
     AdminUserDetailView,
@@ -20,6 +21,10 @@ urlpatterns = [
     path('me/', CurrentUserView.as_view(), name='current-user'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('csrf/', csrf_token_view, name='csrf-token'),
+
+    # Account security
+    path('change-password/', ChangePasswordView.as_view(), name='change-password'),
+    path('delete-account/', DeleteAccountView.as_view(), name='delete-account'),
 
     # Developer profiles
     path(

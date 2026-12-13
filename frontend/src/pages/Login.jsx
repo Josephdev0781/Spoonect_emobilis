@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-function Login() {
+function Login({ onLogin }) {
     const navigate = useNavigate()
 
     const [formData, setFormData] = useState({
@@ -39,7 +39,6 @@ function Login() {
         setLoading(true)
 
         try {
-            // Get CSRF cookie
             const csrfResponse = await fetch(
                 'http://localhost:8000/api/accounts/csrf/',
                 {
@@ -61,7 +60,6 @@ function Login() {
                 )
             }
 
-            // Submit login credentials
             const response = await fetch(
                 'http://localhost:8000/api/accounts/login/',
                 {
@@ -75,7 +73,6 @@ function Login() {
                 }
             )
 
-            // Safely handle JSON and HTML responses
             const responseText = await response.text()
 
             let data
@@ -94,9 +91,17 @@ function Login() {
                 )
             }
 
-            // Login successful
+            if (!data.user) {
+                throw new Error(
+                    'Login succeeded, but user information was not returned.'
+                )
+            }
+
+            // Update global authentication state immediately.
+            onLogin(data.user)
+
+            // Navigate without refreshing the website.
             navigate('/')
-            window.location.reload()
 
         } catch (err) {
             setError(

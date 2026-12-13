@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
     BrowserRouter,
     Routes,
@@ -31,6 +31,10 @@ function AppContent() {
     const [user, setUser] = useState(null)
     const [authLoading, setAuthLoading] = useState(true)
 
+    // Prevent an old authentication check from overwriting
+    // a newer login or logout action.
+    const authChanged = useRef(false)
+
     useEffect(() => {
         let active = true
 
@@ -41,22 +45,30 @@ function AppContent() {
                     credentials: 'include'
                 })
 
+                if (!active || authChanged.current) return
+
                 if (!response.ok) {
-                    if (active) setUser(null)
+                    setUser(null)
                     return
                 }
 
                 const data = await response.json()
 
-                if (active) setUser(data)
+                if (active && !authChanged.current) {
+                    setUser(data)
+                }
 
             } catch (error) {
                 console.error('Authentication check failed:', error)
 
-                if (active) setUser(null)
+                if (active && !authChanged.current) {
+                    setUser(null)
+                }
 
             } finally {
-                if (active) setAuthLoading(false)
+                if (active) {
+                    setAuthLoading(false)
+                }
             }
         }
 
@@ -66,6 +78,13 @@ function AppContent() {
             active = false
         }
     }, [])
+
+    // Called immediately after successful login.
+    const handleLogin = (authenticatedUser) => {
+        authChanged.current = true
+        setUser(authenticatedUser)
+        setAuthLoading(false)
+    }
 
     const handleLogout = async () => {
         try {
@@ -101,6 +120,7 @@ function AppContent() {
                 throw new Error('Logout failed. Please try again.')
             }
 
+            authChanged.current = true
             setUser(null)
             navigate('/login')
 
@@ -113,7 +133,10 @@ function AppContent() {
     return (
         <>
             {!authLoading && (
-                <Navbar user={user} onLogout={handleLogout} />
+                <Navbar
+                    user={user}
+                    onLogout={handleLogout}
+                />
             )}
 
             <Routes>
@@ -129,7 +152,12 @@ function AppContent() {
 
                 <Route path="/discover" element={<Discover />} />
                 <Route path="/post-project" element={<PostProject />} />
-                <Route path="/login" element={<Login />} />
+
+                <Route
+                    path="/login"
+                    element={<Login onLogin={handleLogin} />}
+                />
+
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/premium" element={<Premium />} />
                 <Route path="/profile" element={<Profile />} />
@@ -141,10 +169,13 @@ function AppContent() {
                 />
 
                 <Route
-                   path="/admin-dashboard"
+                    path="/admin-dashboard"
                     element={
                         authLoading ? (
-                            <div className="text-center text-white py-5">
+                            <div
+                                className="min-vh-100 d-flex align-items-center justify-content-center"
+                                style={{ backgroundColor: '#100B08', color: '#D0C8C0' }}
+                            >
                                 Loading...
                             </div>
                         ) : user?.is_staff ? (
@@ -156,7 +187,7 @@ function AppContent() {
                             />
                         )
                     }
-                />
+                /> 
             </Routes>
 
             <Footer />

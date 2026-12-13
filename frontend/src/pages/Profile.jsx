@@ -23,6 +23,17 @@ function Profile() {
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
     const [message, setMessage] = useState('')
+    const [showPasswordForm, setShowPasswordForm] = useState(false)
+    const [showDeleteForm, setShowDeleteForm] = useState(false)
+    const [passwordForm, setPasswordForm] = useState({
+        current_password: '',
+        new_password: '',
+        confirm_password: ''
+    })
+    const [deletePassword, setDeletePassword] = useState('')
+    const [securityLoading, setSecurityLoading] = useState(false)
+    const [securityError, setSecurityError] = useState('')
+    const [securityMessage, setSecurityMessage] = useState('')
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -182,6 +193,112 @@ function Profile() {
             setError(err.message)
         } finally {
             setSaving(false)
+        }
+    }
+
+    const getCsrfToken = async () => {
+        const csrfResponse = await fetch(`${API_URL}/csrf/`, {
+            credentials: 'include'
+        })
+
+        if (!csrfResponse.ok) {
+            throw new Error('Could not initialize the security request.')
+        }
+
+        const csrfCookie = document.cookie
+            .split(';')
+            .find(cookie => cookie.trim().startsWith('csrftoken='))
+
+        const csrfToken = csrfCookie
+            ? csrfCookie.trim().substring('csrftoken='.length)
+            : ''
+
+        if (!csrfToken) {
+            throw new Error('CSRF token unavailable. Please refresh the page.')
+        }
+
+        return csrfToken
+    }
+
+    const handlePasswordFieldChange = (e) => {
+        const { name, value } = e.target
+        setPasswordForm(prev => ({ ...prev, [name]: value }))
+    }
+
+    const handleChangePassword = async (e) => {
+        e.preventDefault()
+        setSecurityLoading(true)
+        setSecurityError('')
+        setSecurityMessage('')
+
+        try {
+            const csrfToken = await getCsrfToken()
+            const response = await fetch(`${API_URL}/change-password/`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(passwordForm)
+            })
+
+            const data = await response.json()
+            if (!response.ok) {
+                const detail = Array.isArray(data.detail)
+                    ? data.detail.join(' ')
+                    : data.detail
+                throw new Error(detail || 'Unable to change password.')
+            }
+
+            setPasswordForm({
+                current_password: '',
+                new_password: '',
+                confirm_password: ''
+            })
+            setShowPasswordForm(false)
+            setSecurityMessage(data.detail || 'Password changed successfully.')
+        } catch (err) {
+            setSecurityError(err.message)
+        } finally {
+            setSecurityLoading(false)
+        }
+    }
+
+    const handleDeleteAccount = async (e) => {
+        e.preventDefault()
+
+        const confirmed = window.confirm(
+            'This will permanently delete your SPOONECT account and associated account data. This action cannot be undone. Continue?'
+        )
+
+        if (!confirmed) return
+
+        setSecurityLoading(true)
+        setSecurityError('')
+        setSecurityMessage('')
+
+        try {
+            const csrfToken = await getCsrfToken()
+            const response = await fetch(`${API_URL}/delete-account/`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ password: deletePassword })
+            })
+
+            const data = await response.json()
+            if (!response.ok) {
+                throw new Error(data.detail || 'Unable to delete account.')
+            }
+
+            window.location.assign('/login')
+        } catch (err) {
+            setSecurityError(err.message)
+            setSecurityLoading(false)
         }
     }
 
@@ -576,11 +693,54 @@ function Profile() {
                                 border: '1px solid #FAB001',
                                 color: '#FAB001'
                             }}
-                            onClick={() => alert('Password change will be implemented next.')}
+                            onClick={() => {
+                                setShowPasswordForm(prev => !prev)
+                                setSecurityError('')
+                                setSecurityMessage('')
+                            }}
                         >
-                            Change Password
+                            {showPasswordForm ? 'Cancel' : 'Change Password'}
                         </button>
                     </div>
+
+                    {showPasswordForm && (
+                        <form onSubmit={handleChangePassword} className="mt-4">
+                            <div className="row g-3">
+                                {[
+                                    { name: 'current_password', label: 'Current password' },
+                                    { name: 'new_password', label: 'New password' },
+                                    { name: 'confirm_password', label: 'Confirm new password' }
+                                ].map(field => (
+                                    <div className="col-12 col-md-6" key={field.name}>
+                                        <label className="form-label fw-semibold text-white">
+                                            {field.label}
+                                        </label>
+                                        <input
+                                            type="password"
+                                            name={field.name}
+                                            autoComplete="new-password"
+                                            className="form-control"
+                                            style={inputStyle}
+                                            value={passwordForm[field.name]}
+                                            onChange={handlePasswordFieldChange}
+                                            required
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="small mt-3 mb-3" style={{ color: '#A99B8D' }}>
+                                Use a strong password that meets the site's password requirements.
+                            </p>
+                            <button
+                                type="submit"
+                                disabled={securityLoading}
+                                className="btn rounded-pill px-4 fw-bold"
+                                style={{ backgroundColor: '#FAB001', color: '#140C06', border: 'none' }}
+                            >
+                                {securityLoading ? 'Updating...' : 'Update Password'}
+                            </button>
+                        </form>
+                    )}
 
                     <hr style={{ borderColor: '#493321' }} />
 
@@ -601,11 +761,54 @@ function Profile() {
                                 border: '1px solid #dc3545',
                                 color: '#dc3545'
                             }}
-                            onClick={() => alert('Account deletion will be implemented next.')}
+                            onClick={() => {
+                                setShowDeleteForm(prev => !prev)
+                                setSecurityError('')
+                                setSecurityMessage('')
+                            }}
                         >
-                            Delete Account
+                            {showDeleteForm ? 'Cancel' : 'Delete Account'}
                         </button>
                     </div>
+
+                    {showDeleteForm && (
+                        <form onSubmit={handleDeleteAccount} className="mt-4">
+                            <div className="alert alert-danger">
+                                <strong>Warning:</strong> Account deletion is permanent.
+                                Your account and related records may be removed.
+                            </div>
+                            <label className="form-label fw-semibold text-white">
+                                Enter your current password to confirm
+                            </label>
+                            <input
+                                type="password"
+                                className="form-control mb-3"
+                                style={inputStyle}
+                                value={deletePassword}
+                                onChange={e => setDeletePassword(e.target.value)}
+                                autoComplete="current-password"
+                                required
+                            />
+                            <button
+                                type="submit"
+                                disabled={securityLoading}
+                                className="btn btn-danger rounded-pill px-4 fw-semibold"
+                            >
+                                {securityLoading ? 'Deleting account...' : 'Permanently Delete Account'}
+                            </button>
+                        </form>
+                    )}
+
+                    {securityError && (
+                        <div className="alert alert-danger mt-4 mb-0">
+                            {securityError}
+                        </div>
+                    )}
+                    {securityMessage && (
+                        <div className="alert alert-success mt-4 mb-0">
+                            {securityMessage}
+                        </div>
+                    )}
                 </section>
 
             </div>

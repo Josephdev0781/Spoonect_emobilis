@@ -2,9 +2,13 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 
+const API_URL = 'http://localhost:8000/api'
+
 function Premium() {
     const [loading, setLoading] = useState(false)
     const [user, setUser] = useState(null)
+    const [phoneNumber, setPhoneNumber] = useState('')
+    const [payment, setPayment] = useState(null)
     const [message, setMessage] = useState('')
     const [messageType, setMessageType] = useState('')
 
@@ -12,13 +16,12 @@ function Premium() {
         const fetchUser = async () => {
             try {
                 const response = await fetch(
-                    'http://localhost:8000/api/accounts/me/',
+                    `${API_URL}/accounts/me/`,
                     { credentials: 'include' }
                 )
 
                 if (response.ok) {
-                    const data = await response.json()
-                    setUser(data)
+                    setUser(await response.json())
                 }
             } catch (error) {
                 console.error('Could not fetch user:', error)
@@ -27,6 +30,31 @@ function Premium() {
 
         fetchUser()
     }, [])
+
+    const getCsrfToken = async () => {
+        const response = await fetch(
+            `${API_URL}/accounts/csrf/`,
+            { credentials: 'include' }
+        )
+
+        if (!response.ok) {
+            throw new Error('Could not initialize the payment request.')
+        }
+
+        const csrfCookie = document.cookie
+            .split(';')
+            .find(cookie => cookie.trim().startsWith('csrftoken='))
+
+        const csrfToken = csrfCookie
+            ? csrfCookie.trim().substring('csrftoken='.length)
+            : ''
+
+        if (!csrfToken) {
+            throw new Error('CSRF token unavailable. Please try again.')
+        }
+
+        return csrfToken
+    }
 
     const handleSubscribe = async () => {
         if (!user) {
@@ -47,35 +75,62 @@ function Premium() {
             return
         }
 
+        if (!phoneNumber.trim()) {
+            setMessage('Please enter your M-Pesa phone number.')
+            setMessageType('danger')
+            return
+        }
+
         setLoading(true)
         setMessage('')
+        setPayment(null)
 
         try {
-            // Obtain CSRF cookie
-            const csrfResponse = await fetch(
-                'http://localhost:8000/api/accounts/csrf/',
-                { credentials: 'include' }
+            const csrfToken = await getCsrfToken()
+
+            const response = await fetch(
+                `${API_URL}/memberships/subscribe/`,
+                {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({
+                        phone_number: phoneNumber.trim()
+                    })
+                }
             )
 
-            if (!csrfResponse.ok) {
-                throw new Error('Could not initialize payment request.')
+            const data = await response.json()
+
+            if (!response.ok) {
+                throw new Error(data.detail || 'Could not create demo payment.')
             }
 
-            const csrfCookie = document.cookie
-                .split(';')
-                .find(cookie => cookie.trim().startsWith('csrftoken='))
+            setPayment(data)
+            setMessage('')
+        } catch (error) {
+            setMessage(error.message || 'Something went wrong.')
+            setMessageType('danger')
+        } finally {
+            setLoading(false)
+        }
+    }
 
-            const csrfToken = csrfCookie
-                ? csrfCookie.trim().substring('csrftoken='.length)
-                : ''
+    const handleConfirmPayment = async () => {
+        if (!payment?.payment_id || loading) return
 
-            if (!csrfToken) {
-                throw new Error('CSRF token unavailable. Please try again.')
-            }
+        setLoading(true)
+        setMessage('Processing simulated payment...')
+        setMessageType('info')
 
-            // Submit subscription request
+        try {
+            const csrfToken = await getCsrfToken()
+
             const response = await fetch(
-                'http://localhost:8000/api/memberships/subscribe/',
+                `${API_URL}/memberships/confirm/${payment.payment_id}/`,
                 {
                     method: 'POST',
                     credentials: 'include',
@@ -89,19 +144,32 @@ function Premium() {
             const data = await response.json()
 
             if (!response.ok) {
-                throw new Error(data.detail || 'Subscription failed.')
+                throw new Error(data.detail || 'Payment confirmation failed.')
             }
 
-            setMessage(data.detail)
+            setUser(previous => ({
+                ...previous,
+                is_premium: true
+            }))
+
+            setPayment(null)
+            setMessage(
+                'Demo payment successful! Your Premium membership is now active for six months.'
+            )
             setMessageType('success')
 
-            // Refresh authentication data and navbar
-            setTimeout(() => {
-                window.location.reload()
-            }, 1500)
+            // Refresh account details without a full page reload.
+            const userResponse = await fetch(
+                `${API_URL}/accounts/me/`,
+                { credentials: 'include' }
+            )
+
+            if (userResponse.ok) {
+                setUser(await userResponse.json())
+            }
 
         } catch (error) {
-            setMessage(error.message || 'Something went wrong.')
+            setMessage(error.message || 'Could not confirm payment.')
             setMessageType('danger')
         } finally {
             setLoading(false)
@@ -272,24 +340,145 @@ function Premium() {
                                 ))}
                             </ul>
 
-                            <button
-                                type="button"
-                                onClick={handleSubscribe}
-                                disabled={loading || user?.is_premium === true}
-                                className="btn w-100 rounded-pill fw-bold py-3 mt-auto"
-                                style={{
-                                    backgroundColor: '#FAB001',
-                                    color: '#140C06',
-                                    border: 'none',
-                                    minHeight: '52px'
-                                }}
-                            >
-                                {loading
-                                    ? 'Processing...'
-                                    : user?.is_premium
-                                        ? 'Already a Premium Member'
-                                        : 'Subscribe with M-Pesa'}
-                            </button>
+                            {!user?.is_premium && (
+                                <>
+                                    {!payment ? (
+                                        <>
+                                            <div className="mb-3">
+                                                <label
+                                                    htmlFor="mpesa-phone"
+                                                    className="form-label text-white fw-semibold"
+                                                >
+                                                    M-Pesa Phone Number
+                                                </label>
+
+                                                <input
+                                                    id="mpesa-phone"
+                                                    type="tel"
+                                                    className="form-control rounded-3 py-3"
+                                                    placeholder="e.g. 0712345678"
+                                                    value={phoneNumber}
+                                                    onChange={event =>
+                                                        setPhoneNumber(event.target.value)
+                                                    }
+                                                    disabled={loading}
+                                                    style={{
+                                                        backgroundColor: '#140C06',
+                                                        borderColor: '#493321',
+                                                        color: '#F5F0EA'
+                                                    }}
+                                                />
+
+                                                <small style={{ color: '#A99B8D' }}>
+                                                    Enter your M-Pesa phone number.
+                                                </small>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleSubscribe}
+                                                disabled={loading || !user}
+                                                className="btn w-100 rounded-pill fw-bold py-3 mt-auto"
+                                                style={{
+                                                    backgroundColor: '#FAB001',
+                                                    color: '#140C06',
+                                                    border: 'none',
+                                                    minHeight: '52px'
+                                                }}
+                                            >
+                                                {loading
+                                                    ? 'Please wait...'
+                                                    : !user
+                                                        ? 'Loading Account...'
+                                                        : 'Simulate Payment'}
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <div
+                                            className="rounded-4 p-4"
+                                            style={{
+                                                backgroundColor: '#140C06',
+                                                border: '1px solid #493321'
+                                            }}
+                                        >
+                                            <div className="text-center mb-3">
+                                                <h4 className="fw-bold text-white">
+                                                    M-PESA
+                                                </h4>
+                                                <p
+                                                    className="small mb-0"
+                                                    style={{ color: '#FAB001' }}
+                                                >
+                                                    SPOONECT DEMO PAYMENT
+                                                </p>
+                                            </div>
+
+                                            <hr style={{ borderColor: '#493321' }} />
+
+                                            <div className="d-flex justify-content-between mb-2">
+                                                <span>Phone number</span>
+                                                <strong className="text-white">
+                                                    {payment.phone_number}
+                                                </strong>
+                                            </div>
+
+                                            <div className="d-flex justify-content-between mb-3">
+                                                <span>Amount</span>
+                                                <strong className="text-white">
+                                                    KSh 300
+                                                </strong>
+                                            </div>
+
+                                            <p className="small text-center mb-3">
+                                                This is a demonstration only.
+                                                No real money will be deducted.
+                                            </p>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleConfirmPayment}
+                                                disabled={loading}
+                                                className="btn w-100 rounded-pill fw-bold py-3"
+                                                style={{
+                                                    backgroundColor: '#FAB001',
+                                                    color: '#140C06',
+                                                    border: 'none'
+                                                }}
+                                            >
+                                                {loading
+                                                    ? 'Confirming...'
+                                                    : 'Confirm Payment'}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setPayment(null)}
+                                                disabled={loading}
+                                                className="btn btn-outline-light w-100 rounded-pill mt-2"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+
+                            {user?.is_premium && (
+                                <div
+                                    className="rounded-4 p-3 text-center"
+                                    style={{
+                                        backgroundColor: '#140C06',
+                                        border: '1px solid #FAB001'
+                                    }}
+                                >
+                                    <h5 className="text-white fw-bold mb-1">
+                                        Premium Active
+                                    </h5>
+                                    <p className="mb-0 small">
+                                        You already have an active Premium membership.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -300,6 +489,13 @@ function Premium() {
                 >
                     Premium membership automatically expires six months
                     after successful payment.
+                </p>
+
+                <p
+                    className="text-center small"
+                    style={{ color: '#A99B8D' }}
+                >
+                    Payment simulation for demonstration purposes only.
                 </p>
             </div>
         </main>

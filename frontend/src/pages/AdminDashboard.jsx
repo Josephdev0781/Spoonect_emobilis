@@ -374,10 +374,29 @@ function AdminDashboard() {
 
     if (loading) {
         return (
-            <div className="container py-5 text-center"
-                style={{ color: colors.muted }}>
-                Loading dashboard...
-            </div>
+            <main
+                className="min-vh-100 d-flex align-items-center justify-content-center"
+                style={{
+                    backgroundColor: colors.background,
+                    color: colors.text
+                }}
+            >
+                <div className="text-center">
+                    <div
+                        className="spinner-border mb-3"
+                        role="status"
+                        style={{ color: colors.accent }}
+                    />
+
+                    <h6 className="fw-semibold">
+                        Loading Admin Dashboard
+                    </h6>
+
+                    <small style={{ color: colors.muted }}>
+                        Preparing platform analytics and administration...
+                    </small>
+                </div>
+            </main>
         )
     }
 
