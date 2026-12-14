@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
-const API_URL = 'http://localhost:8000/api'
+import { API_URL, API_BASE_URL } from '../config'
 
 function DeveloperProfile() {
     const { userId } = useParams()
@@ -84,7 +84,7 @@ function DeveloperProfile() {
     const profilePictureUrl = developer.profile_picture
         ? developer.profile_picture.startsWith('http')
             ? developer.profile_picture
-            : `http://localhost:8000${developer.profile_picture}`
+            : `${API_BASE_URL}${developer.profile_picture}`
         : ''
 
     const profileLinks = [

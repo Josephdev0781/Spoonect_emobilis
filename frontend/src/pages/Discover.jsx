@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import ProjectCard from '../components/ProjectCard'
 
-const API_URL = 'http://localhost:8000/api'
+import { API_URL } from '../config'
+
+
 
 const categories = [
     'All Projects',

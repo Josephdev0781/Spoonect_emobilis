@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 
-const API_URL = 'http://localhost:8000/api'
+import { API_URL } from '../config'
 
 function Premium() {
     const [loading, setLoading] = useState(false)

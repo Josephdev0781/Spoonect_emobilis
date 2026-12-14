@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 
-const API_URL = 'http://localhost:8000/api/accounts'
+import { API_URL, API_BASE_URL } from '../config'
 
 const initialForm = {
     full_name: '',
@@ -38,7 +38,7 @@ function Profile() {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const response = await fetch(`${API_URL}/me/`, {
+                const response = await fetch(`${API_URL}/accounts/me/`, {
                     credentials: 'include'
                 })
 
@@ -65,7 +65,7 @@ function Profile() {
                     setPicturePreview(
                         data.profile_picture.startsWith('http')
                             ? data.profile_picture
-                            : `http://localhost:8000${data.profile_picture}`
+                            : `${API_BASE_URL}${data.profile_picture}`
                     )
                 }
             } catch (err) {
@@ -115,7 +115,7 @@ function Profile() {
         setMessage('')
 
         try {
-            const csrfResponse = await fetch(`${API_URL}/csrf/`, {
+            const csrfResponse = await fetch(`${API_URL}/accounts/csrf/`, {
                 credentials: 'include'
             })
 
@@ -145,7 +145,7 @@ function Profile() {
                 formData.append('profile_picture', profilePicture)
             }
 
-            const response = await fetch(`${API_URL}/profile/`, {
+            const response = await fetch(`${API_URL}/accounts/profile/`, {
                 method: 'PATCH',
                 credentials: 'include',
                 headers: {
@@ -184,7 +184,11 @@ function Profile() {
             }))
 
             if (data.profile.profile_picture) {
-                setPicturePreview(data.profile.profile_picture)
+                setPicturePreview(
+                    data.profile.profile_picture.startsWith('http')
+                        ? data.profile.profile_picture
+                        : `${API_BASE_URL}${data.profile.profile_picture}`
+                )
             }
 
             setProfilePicture(null)
@@ -197,7 +201,7 @@ function Profile() {
     }
 
     const getCsrfToken = async () => {
-        const csrfResponse = await fetch(`${API_URL}/csrf/`, {
+        const csrfResponse = await fetch(`${API_URL}/accounts/csrf/`, {
             credentials: 'include'
         })
 
@@ -233,7 +237,7 @@ function Profile() {
 
         try {
             const csrfToken = await getCsrfToken()
-            const response = await fetch(`${API_URL}/change-password/`, {
+            const response = await fetch(`${API_URL}/accounts/change-password/`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: {
@@ -280,7 +284,7 @@ function Profile() {
 
         try {
             const csrfToken = await getCsrfToken()
-            const response = await fetch(`${API_URL}/delete-account/`, {
+            const response = await fetch(`${API_URL}/accounts/delete-account/`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: {

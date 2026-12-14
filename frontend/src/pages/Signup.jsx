@@ -1,7 +1,9 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Code2, Building2 } from 'lucide-react'
+import { API_URL } from '../config'
+
+const ACCOUNTS_API_URL = `${API_URL}/api/accounts`
 
 function Signup() {
     const navigate = useNavigate()
@@ -112,7 +114,7 @@ function Signup() {
             setLoading(true)
 
             const response = await fetch(
-                'http://127.0.0.1:8000/api/accounts/register/',
+                `${ACCOUNTS_API_URL}/register/`,
                 {
                     method: 'POST',
                     headers: {
@@ -158,7 +160,7 @@ function Signup() {
         } catch (err) {
             setError(
                 err.message === 'Failed to fetch'
-                    ? 'Unable to connect to the server. Please check that Django is running.'
+                    ? 'Unable to connect to the server. Please check your internet connection and try again.'
                     : err.message
             )
         } finally {
@@ -218,7 +220,6 @@ function Signup() {
                     }}
                 >
 
-                    {/* Account type */}
                     <div className="mb-4">
                         <label className="form-label fw-bold mb-3">
                             01. Choose your account type
@@ -291,7 +292,6 @@ function Signup() {
                         </div>
                     </div>
 
-                    {/* Organization category */}
                     {accountType === 'organization' && (
                         <div className="mb-4">
                             <label className="form-label fw-bold mb-3">
@@ -337,7 +337,6 @@ function Signup() {
                         </div>
                     )}
 
-                    {/* Personal / company details */}
                     <div className="mb-4">
                         <label className="form-label fw-bold mb-3">
                             {accountType === 'developer' || organizationType === 'investor'
@@ -420,7 +419,6 @@ function Signup() {
                         </div>
                     </div>
 
-                    {/* Password details */}
                     <div className="mb-4">
                         <label className="form-label fw-bold mb-3">
                             04. Security
@@ -466,21 +464,18 @@ function Signup() {
                         </div>
                     </div>
 
-                    {/* Error */}
                     {error && (
                         <div className="alert alert-danger py-2">
                             {error}
                         </div>
                     )}
 
-                    {/* Success */}
                     {success && (
                         <div className="alert alert-success py-2">
                             {success}
                         </div>
                     )}
 
-                    {/* Submit */}
                     <button
                         type="submit"
                         className="btn w-100 fw-bold py-3"

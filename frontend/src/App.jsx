@@ -23,7 +23,9 @@ import MyProjects from './pages/MyProjects'
 import DeveloperProfile from './pages/DeveloperProfile'
 import AdminDashboard from './pages/AdminDashboard'
 
-const API_URL = 'http://localhost:8000/api/accounts'
+import { API_URL } from './config'
+
+const ACCOUNTS_API_URL = `${API_URL}/accounts`
 
 function AppContent() {
     const navigate = useNavigate()
@@ -40,7 +42,7 @@ function AppContent() {
 
         const checkAuthentication = async () => {
             try {
-                const response = await fetch(`${API_URL}/me/`, {
+                const response = await fetch(`${ACCOUNTS_API_URL}/me/`, {
                     method: 'GET',
                     credentials: 'include'
                 })
@@ -88,7 +90,7 @@ function AppContent() {
 
     const handleLogout = async () => {
         try {
-            const csrfResponse = await fetch(`${API_URL}/csrf/`, {
+            const csrfResponse = await fetch(`${ACCOUNTS_API_URL}/csrf/`, {
                 credentials: 'include'
             })
 
@@ -108,7 +110,7 @@ function AppContent() {
                 throw new Error('CSRF token unavailable.')
             }
 
-            const response = await fetch(`${API_URL}/logout/`, {
+            const response = await fetch(`${ACCOUNTS_API_URL}/logout/`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: {
@@ -187,7 +189,7 @@ function AppContent() {
                             />
                         )
                     }
-                /> 
+                />
             </Routes>
 
             <Footer />

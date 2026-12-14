@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FolderOpen, Plus, ExternalLink } from 'lucide-react'
 
-const API_URL = 'http://localhost:8000/api'
+import { API_URL } from '../config'
 
 function MyProjects() {
     const [user, setUser] = useState(null)

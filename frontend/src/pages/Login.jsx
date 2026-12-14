@@ -1,6 +1,8 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { API_URL } from '../config'
+
+const ACCOUNTS_API_URL = `${API_URL}/api/accounts`
 
 function Login({ onLogin }) {
     const navigate = useNavigate()
@@ -40,7 +42,7 @@ function Login({ onLogin }) {
 
         try {
             const csrfResponse = await fetch(
-                'http://localhost:8000/api/accounts/csrf/',
+                `${ACCOUNTS_API_URL}/csrf/`,
                 {
                     credentials: 'include'
                 }
@@ -61,7 +63,7 @@ function Login({ onLogin }) {
             }
 
             const response = await fetch(
-                'http://localhost:8000/api/accounts/login/',
+                `${ACCOUNTS_API_URL}/login/`,
                 {
                     method: 'POST',
                     credentials: 'include',
@@ -81,7 +83,7 @@ function Login({ onLogin }) {
                 data = JSON.parse(responseText)
             } catch {
                 throw new Error(
-                    `Server returned HTML instead of JSON (HTTP ${response.status}). Check the Django terminal for details.`
+                    `Server returned HTML instead of JSON (HTTP ${response.status}). Check the Django logs for details.`
                 )
             }
 
@@ -97,10 +99,7 @@ function Login({ onLogin }) {
                 )
             }
 
-            // Update global authentication state immediately.
             onLogin(data.user)
-
-            // Navigate without refreshing the website.
             navigate('/')
 
         } catch (err) {

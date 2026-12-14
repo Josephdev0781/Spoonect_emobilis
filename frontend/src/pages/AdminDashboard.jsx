@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import AdminUserManagement from '../components/AdminUserManagement'
 
-const API_URL = 'http://localhost:8000/api/accounts'
+import { API_URL } from '../config'
 
 const colors = {
     background: '#100B08',

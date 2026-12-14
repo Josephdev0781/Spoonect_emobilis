@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from 'react'
+import { API_URL } from '../config'
 
-const API_URL = 'http://localhost:8000/api/accounts'
+const ACCOUNTS_API_URL = `${API_URL}/accounts`
 
 const colors = {
     card: '#261910',
@@ -41,7 +42,7 @@ function AdminUserManagement() {
             })
 
             const response = await fetch(
-                `${API_URL}/admin/users/?${params.toString()}`,
+                `${ACCOUNTS_API_URL}/admin/users/?${params.toString()}`,
                 { credentials: 'include' }
             )
 
@@ -84,7 +85,7 @@ function AdminUserManagement() {
 
         try {
             const response = await fetch(
-                `${API_URL}/admin/users/${user.id}/`,
+                `${ACCOUNTS_API_URL}/admin/users/${user.id}/`,
                 {
                     method: 'PATCH',
                     credentials: 'include',
@@ -124,7 +125,7 @@ function AdminUserManagement() {
 
         try {
             const response = await fetch(
-                `${API_URL}/admin/users/${user.id}/`,
+                `${ACCOUNTS_API_URL}/admin/users/${user.id}/`,
                 {
                     method: 'DELETE',
                     credentials: 'include',
