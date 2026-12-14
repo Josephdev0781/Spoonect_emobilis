@@ -1,4 +1,6 @@
 
+import heroArt from '../assets/spoonect-hero-art.png'
+
 function Hero() {
     return (
         <section
@@ -38,7 +40,6 @@ function Hero() {
                             and support innovation.
                         </p>
 
-                        {/* Motto */}
                         <div
                             className="mt-4 ps-4 py-2 fw-bold fs-3"
                             style={{
@@ -57,7 +58,7 @@ function Hero() {
                     <div className="col-12 col-lg-6">
                         <div className="d-flex align-items-center justify-content-center">
                             <img
-                                src="/src/assets/spoonect-hero-art.png"
+                                src={heroArt}
                                 alt="SPOONECT laptop artwork"
                                 className="img-fluid"
                                 style={{
